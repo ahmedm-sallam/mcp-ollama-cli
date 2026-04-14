@@ -1,111 +1,123 @@
-# MCP Chat
+# mcp-ollama-cli
 
-MCP Chat is a command-line interface application that enables interactive chat capabilities with AI models through the Anthropic API. The application supports document retrieval, command-based prompts, and extensible tool integrations via the MCP (Model Control Protocol) architecture.
+> A local AI chat CLI powered by Ollama and the Model Context Protocol (MCP). No API key required.
+
+## Features
+
+- 💬 Chat with local Ollama models (Mistral, Llama2, etc.)
+- 📄 MCP document server with tools: list, read, and edit documents
+- 🔗 `@mention` documents in your queries for context injection
+- ⚡ `/command` prompts for document operations
+- ✨ Rich CLI with autocomplete and history (prompt_toolkit)
+
+## Architecture
+
+```
+main.py → MCPClient (stdio) → mcp_server.py
+            ↓
+    LLMClient (OpenAI SDK → Ollama @ localhost:11434)
+```
 
 ## Prerequisites
 
-- Python 3.9+
-- Anthropic API Key
+- **Python 3.10+**
+- **Ollama** installed and running ([ollama.ai](https://ollama.ai))
+- **uv** (recommended) or pip
 
-## Setup
+## Installation
 
-### Step 1: Configure the environment variables
+1. Clone the repository
+   ```bash
+   git clone https://github.com/AhmedSallam/mcp-ollama-cli.git
+   cd mcp-ollama-cli
+   ```
 
-1. Create or edit the `.env` file in the project root and verify that the following variables are set correctly:
+2. Copy environment template
+   ```bash
+   cp .env.example .env
+   # Edit .env if you want to use a different Ollama model
+   ```
 
-```
-ANTHROPIC_API_KEY=""  # Enter your Anthropic API secret key
-```
+3. Install dependencies
+   ```bash
+   uv sync
+   # or: pip install -e .
+   ```
 
-### Step 2: Install dependencies
+4. Pull Ollama model
+   ```bash
+   ollama pull mistral
+   # or use any other model: ollama pull llama2, ollama pull neural-chat, etc.
+   ```
 
-#### Option 1: Setup with uv (Recommended)
-
-[uv](https://github.com/astral-sh/uv) is a fast Python package installer and resolver.
-
-1. Install uv, if not already installed:
-
-```bash
-pip install uv
-```
-
-2. Create and activate a virtual environment:
-
-```bash
-uv venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-```
-
-3. Install dependencies:
-
-```bash
-uv pip install -e .
-```
-
-4. Run the project
-
-```bash
-uv run main.py
-```
-
-#### Option 2: Setup without uv
-
-1. Create and activate a virtual environment:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-```
-
-2. Install dependencies:
-
-```bash
-pip install anthropic python-dotenv prompt-toolkit "mcp[cli]==1.8.0"
-```
-
-3. Run the project
-
-```bash
-python main.py
-```
+5. Run the app
+   ```bash
+   uv run main.py
+   ```
 
 ## Usage
 
-### Basic Interaction
+### Basic Chat
 
-Simply type your message and press Enter to chat with the model.
+```bash
+uv run main.py
+> hello
+Response: Hello! I'm here to help...
 
-### Document Retrieval
-
-Use the @ symbol followed by a document ID to include document content in your query:
-
-```
-> Tell me about @deposition.md
-```
-
-### Commands
-
-Use the / prefix to execute commands defined in the MCP server:
-
-```
-> /summarize deposition.md
+> how are you
+Response: I am a model trained...
 ```
 
-Commands will auto-complete when you press Tab.
+### With Document Context
 
-## Development
+```bash
+> @report.pdf what are the key findings?
+```
 
-### Adding New Documents
+The `@report.pdf` mention injects the document's content into your message, giving the LLM access to its contents.
 
-Edit the `mcp_server.py` file to add new documents to the `docs` dictionary.
+### Available MCP Tools
 
-### Implementing MCP Features
+| Tool | Description |
+|---|---|
+| `list_documents` | List all available document IDs |
+| `read_document` | Read a document's content by ID |
+| `edit_document` | Replace text inside a document |
 
-To fully implement the MCP features:
+## Project Structure
 
-1. Complete the TODOs in `mcp_server.py`
-2. Implement the missing functionality in `mcp_client.py`
+```
+mcp-ollama-cli/
+├── main.py                  # Entry point, initializes MCP client and CLI
+├── mcp_server.py            # MCP document server (3 tools: list, read, edit)
+├── mcp_client.py            # MCP stdio client (connects to server)
+├── core/
+│   ├── llm.py               # LLMClient wrapper (OpenAI SDK → Ollama)
+│   ├── chat.py              # Base chat loop logic
+│   ├── cli_chat.py          # CLI-specific chat with MCP integration
+│   ├── cli.py               # prompt_toolkit CLI interface
+│   └── tools.py             # MCP tool execution manager
+├── .env                     # Configuration (gitignored)
+├── .env.example             # Configuration template
+├── .gitignore
+├── pyproject.toml           # Project metadata and dependencies
+└── uv.lock                  # Locked dependency versions
+```
 
-### Linting and Typing Check
+## Roadmap
 
-There are no lint or type checks implemented.
+- [ ] **MCP Resources** — Expose documents as MCP resources
+- [ ] **MCP Prompts** — Add prompts to summarize/rewrite documents
+- [ ] **Pytest Suite** — Proper test framework with assertions
+- [ ] **Multi-Model Support** — CLI flag to select different Ollama models
+- [ ] **Chat History** — Persist and load previous conversations
+
+## Known Limitations
+
+- Tool calling is disabled (Mistral 7B doesn't support Claude-style function calling)
+- MCP prompt commands are not yet implemented (just tools)
+- No persistent chat history
+
+## License
+
+MIT

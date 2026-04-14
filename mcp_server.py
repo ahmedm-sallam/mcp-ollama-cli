@@ -1,11 +1,12 @@
+"""MCP Server for Document Management with Ollama Integration."""
 
 from mcp.server.fastmcp import FastMCP
-from pydantic import Field
- 
-mcp = FastMCP("DocumentMCP", log_level="ERROR")
 
+# Initialize MCP server
+mcp = FastMCP("DocumentMCP", log_level="INFO")
 
-docs = {
+# Document store
+DOCUMENTS = {
     "deposition.md": "This deposition covers the testimony of Angela Smith, P.E.",
     "report.pdf": "The report details the state of a 20m condenser tower.",
     "financials.docx": "These financials outline the project's budget and expenditures.",
@@ -15,37 +16,62 @@ docs = {
 }
 
 
-@mcp.tool(
-    name="read_doc_contents",
-    description="Read the contents of a document and return it as a string."
-)
-def read_document(
-    doc_id: str = Field(description="Id of the document to read")
-):
-    if doc_id not in docs:
-        raise ValueError(f"Doc with id {doc_id} not found")
-    
-    return docs[doc_id]
+@mcp.tool(description="Get list of all available document IDs")
+def list_documents() -> list[str]:
+    """Return a list of all available document IDs."""
+    return list(DOCUMENTS.keys())
 
-@mcp.tool(
-    name="edit_document",
-    description="Edit a document by replacing a string in the documents content with a new string."
-)
-def edit_document(
-    doc_id: str = Field(description="Id of the document that will be edited"),
-    old_str: str = Field(description="The text to replace. Must match exactly, including whitespace."),
-    new_str: str = Field(description="The new text to insert in place of the old text.")
-):
-    if doc_id not in docs:
-        raise ValueError(f"Doc with id {doc_id} not found")
-    
-    docs[doc_id] = docs[doc_id].replace(old_str, new_str)
 
-# TODO: Write a resource to return all doc id's
-# TODO: Write a resource to return the contents of a particular doc
-# TODO: Write a prompt to rewrite a doc in markdown format
-# TODO: Write a prompt to summarize a doc
+@mcp.tool(description="Read the contents of a document by ID")
+def read_document(doc_id: str) -> str:
+    """Read the contents of a document.
+
+    Args:
+        doc_id: The ID of the document to read (e.g., 'report.pdf', 'plan.md')
+
+    Returns:
+        The complete content of the document as a string
+    """
+    if doc_id not in DOCUMENTS:
+        available = ", ".join(DOCUMENTS.keys())
+        raise ValueError(f"Document '{doc_id}' not found. Available: {available}")
+
+    return DOCUMENTS[doc_id]
+
+
+@mcp.tool(description="Edit a document by replacing text")
+def edit_document(doc_id: str, old_str: str, new_str: str) -> str:
+    """Edit a document by replacing text.
+
+    Args:
+        doc_id: The ID of the document to edit (e.g., 'report.pdf')
+        old_str: The exact text to find and replace
+        new_str: The new text to insert in place of the old text
+
+    Returns:
+        The updated document content
+    """
+    if doc_id not in DOCUMENTS:
+        available = ", ".join(DOCUMENTS.keys())
+        raise ValueError(f"Document '{doc_id}' not found. Available: {available}")
+
+    if old_str not in DOCUMENTS[doc_id]:
+        raise ValueError(f"Text '{old_str}' not found in document '{doc_id}'")
+
+    DOCUMENTS[doc_id] = DOCUMENTS[doc_id].replace(old_str, new_str)
+    return DOCUMENTS[doc_id]
+
+
+# TODO: Add MCP resource to expose all document IDs → mcp.resource("docs://documents")
+# TODO: Add MCP resource to expose individual document content → mcp.resource("docs://documents/{doc_id}")
+# TODO: Add MCP prompt to rewrite a document in clean markdown format
+# TODO: Add MCP prompt to generate a concise summary of a document
 
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    try:
+        mcp.run(transport="stdio")
+    except Exception as e:
+        import sys
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)

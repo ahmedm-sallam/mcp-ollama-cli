@@ -13,16 +13,13 @@ from core.cli import CliApp
 load_dotenv()
 
 # Ollama Config
-claude_model = os.getenv("CLAUDE_MODEL", "")
+ollama_model = os.getenv("OLLAMA_MODEL", "")
 
-assert claude_model, "Error: CLAUDE_MODEL cannot be empty. Update .env"
-assert os.getenv("OLLAMA_HOST", "http://localhost:11434"), (
-    "Error: Ollama not accessible. Make sure Ollama is running on http://localhost:11434"
-)
+assert ollama_model, "Error: OLLAMA_MODEL cannot be empty. Update .env"
 
 
 async def main():
-    llm_service = LLMClient(model=claude_model)
+    llm_service = LLMClient(model=ollama_model)
 
     server_scripts = sys.argv[1:]
     clients = {}

@@ -1,12 +1,16 @@
 [project]
-name = "app"
+name = "mcp-ollama-cli"
 version = "0.1.0"
-description = "Add your description here"
+description = "A local AI chat CLI powered by Ollama and MCP. No API key required."
 readme = "README.md"
 requires-python = ">=3.10"
+authors = [{name = "Ahmed Mohamed Sallam"}]
 dependencies = [
     "openai>=1.3.0",
     "mcp[cli]>=1.8.0",
     "prompt-toolkit>=3.0.51",
     "python-dotenv>=1.1.0",
 ]
+
+[project.urls]
+"Source" = "https://github.com/AhmedSallam/mcp-ollama-cli"
