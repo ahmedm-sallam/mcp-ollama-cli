@@ -1,14 +1,13 @@
-from core.claude import Claude
+from core.llm import LLMClient
 from mcp_client import MCPClient
 from core.tools import ToolManager
-from anthropic.types import MessageParam
 
 
 class Chat:
-    def __init__(self, claude_service: Claude, clients: dict[str, MCPClient]):
-        self.claude_service: Claude = claude_service
-        self.clients: dict[str, MCPClient] = clients
-        self.messages: list[MessageParam] = []
+    def __init__(self, llm_service: LLMClient, clients: dict[str, MCPClient]):
+        self.llm_service = llm_service
+        self.clients = clients
+        self.messages: list[dict] = []
 
     async def _process_query(self, query: str):
         self.messages.append({"role": "user", "content": query})
@@ -17,31 +16,19 @@ class Chat:
         self,
         query: str,
     ) -> str:
-        final_text_response = ""
-
         await self._process_query(query)
 
-        while True:
-            response = self.claude_service.chat(
-                messages=self.messages,
-                tools=await ToolManager.get_all_tools(self.clients),
-            )
+        # Get response from Ollama/Mistral
+        response = self.llm_service.chat(
+            messages=self.messages,
+            tools=None,  # Ollama/Mistral doesn't support tool calling
+        )
 
-            self.claude_service.add_assistant_message(self.messages, response)
+        # Extract and return the text response
+        # Ollama/Mistral doesn't support tool_use, so we just return the text
+        final_text_response = self.llm_service.extract_text(response)
 
-            if response.stop_reason == "tool_use":
-                print(self.claude_service.text_from_message(response))
-                tool_result_parts = await ToolManager.execute_tool_requests(
-                    self.clients, response
-                )
-
-                self.claude_service.add_user_message(
-                    self.messages, tool_result_parts
-                )
-            else:
-                final_text_response = self.claude_service.text_from_message(
-                    response
-                )
-                break
+        # Add assistant's response to message history
+        self.llm_service.add_assistant_message(self.messages, final_text_response)
 
         return final_text_response

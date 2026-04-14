@@ -5,26 +5,24 @@ from dotenv import load_dotenv
 from contextlib import AsyncExitStack
 
 from mcp_client import MCPClient
-from core.claude import Claude
+from core.llm import LLMClient
 
 from core.cli_chat import CliChat
 from core.cli import CliApp
 
 load_dotenv()
 
-# Anthropic Config
+# Ollama Config
 claude_model = os.getenv("CLAUDE_MODEL", "")
-anthropic_api_key = os.getenv("ANTHROPIC_API_KEY", "")
-
 
 assert claude_model, "Error: CLAUDE_MODEL cannot be empty. Update .env"
-assert anthropic_api_key, (
-    "Error: ANTHROPIC_API_KEY cannot be empty. Update .env"
+assert os.getenv("OLLAMA_HOST", "http://localhost:11434"), (
+    "Error: Ollama not accessible. Make sure Ollama is running on http://localhost:11434"
 )
 
 
 async def main():
-    claude_service = Claude(model=claude_model)
+    llm_service = LLMClient(model=claude_model)
 
     server_scripts = sys.argv[1:]
     clients = {}
@@ -51,7 +49,7 @@ async def main():
         chat = CliChat(
             doc_client=doc_client,
             clients=clients,
-            claude_service=claude_service,
+            llm_service=llm_service,
         )
 
         cli = CliApp(chat)
